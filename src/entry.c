@@ -228,6 +228,12 @@ void go(char *args, int len)
     wchar_t     wValName[260];
     BOF_USTR    usVal;
 
+    /* ---- Null-args guard (COFFLoader/cli4bofs pass NULL,0) ---------- */
+    if (!args || len < 8) {
+        BeaconPrintf(CALLBACK_ERROR, "no args");
+        g_init = 0; return;
+    }
+
     /* ---- Parse operator arguments ---------------------------------- */
     BeaconDataParse(&parser, args, len);
     mode = BeaconDataShort(&parser);
@@ -351,7 +357,7 @@ void go(char *args, int len)
         st = ISYSCALL4(&sc_crt, &hTxn, BOF_GENERIC_ALL, NULL, 0);
         if (st != STATUS_SUCCESS) {
             BeaconPrintf(CALLBACK_ERROR, "txn: 0x%08lx", (unsigned long)st);
-            g_init = 0; return;
+            goto cleanup_txn;
         }
     }
 

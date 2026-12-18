@@ -94,7 +94,3 @@ All Nt* calls dispatched via indirect syscall (Hell's Hall + Tartarus Gate). Ret
 ### Sigma / Detection Logic
 
 No known Sigma rules specifically target RegistryTransaction-based operations. Generic registry monitoring rules may fire on the committed result but cannot observe the pre-commit isolation window.
-
-## License
-
-MIT
