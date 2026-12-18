@@ -1,0 +1,58 @@
+{
+  "name": "phantom-reg",
+  "version": "1.0.0",
+  "command_name": "phantom-reg",
+  "extension_author": "Kazuma Matsumoto",
+  "original_author": "Kazuma Matsumoto",
+  "repo_url": "https://github.com/y637F9QQ2x/phantom-reg",
+  "help": "Transacted registry operations using undocumented RegistryTransaction kernel objects for atomic isolated modifications.",
+  "long_help": "Transacted registry operations using the undocumented RegistryTransaction kernel object.\nAll modifications are invisible to non-transacted readers until commit.\n\nModes:\n  0 = set     : Create/open key transacted, set value, commit\n  1 = delete  : Open key transacted, delete value, commit\n  2 = delkey  : Open key transacted, delete key, commit\n  3 = query   : Open key transacted, read value (rollback, no commit)\n  4 = setroll : Set value then rollback (forensic-free probe)\n\nArguments:\n  mode       (short)  : Operation mode (0-4)\n  key_path   (string) : Registry key path (e.g. SOFTWARE\\TestKey)\n  hive       (short)  : Root hive (0=HKCU, 1=HKLM)\n  value_name (string) : Value name (required for modes 0,1,3,4; ignored for mode 2)\n  value_type (int)    : REG type (modes 0,4 only: REG_SZ=1, REG_DWORD=4, REG_BINARY=3)\n  value_data (file)   : Value data bytes (modes 0,4 only)\n\nExamples:\n  phantom-reg 0 \"SOFTWARE\\\\MyKey\" 0 \"MyValue\" 4 <dword_data>\n  phantom-reg 1 \"SOFTWARE\\\\MyKey\" 0 \"MyValue\"\n  phantom-reg 2 \"SOFTWARE\\\\MyKey\" 0\n  phantom-reg 3 \"SOFTWARE\\\\MyKey\" 0 \"MyValue\"\n  phantom-reg 4 \"SOFTWARE\\\\MyKey\" 0 \"TestVal\" 4 <dword_data>\n\nHKCU operations work at standard user. HKLM requires elevation.",
+  "entrypoint": "go",
+  "depends_on": "coff-loader",
+  "init": "",
+  "files": [
+    {
+      "os": "windows",
+      "arch": "amd64",
+      "path": "phantom_reg.x64.o"
+    }
+  ],
+  "arguments": [
+    {
+      "name": "mode",
+      "desc": "Operation mode: 0=set, 1=delete value, 2=delete key, 3=query, 4=set+rollback",
+      "type": "short",
+      "optional": false
+    },
+    {
+      "name": "key_path",
+      "desc": "Registry key path (e.g. SOFTWARE\\TestKey)",
+      "type": "string",
+      "optional": false
+    },
+    {
+      "name": "hive",
+      "desc": "Root hive: 0=HKCU, 1=HKLM",
+      "type": "short",
+      "optional": false
+    },
+    {
+      "name": "value_name",
+      "desc": "Value name (required for modes 0,1,3,4; ignored for mode 2)",
+      "type": "string",
+      "optional": true
+    },
+    {
+      "name": "value_type",
+      "desc": "Registry value type (modes 0,4 only: REG_SZ=1, REG_BINARY=3, REG_DWORD=4)",
+      "type": "int",
+      "optional": true
+    },
+    {
+      "name": "value_data",
+      "desc": "Value data bytes (modes 0,4 only)",
+      "type": "file",
+      "optional": true
+    }
+  ]
+}
