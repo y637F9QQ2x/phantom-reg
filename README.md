@@ -4,9 +4,9 @@ Transacted registry operations using the undocumented RegistryTransaction kernel
 
 ## Mechanism
 
-Uses `NtCreateRegistryTransaction` to create a lightweight RegistryTransaction kernel object (distinct from KTM TmTransaction). Keys opened or created via `NtCreateKeyTransacted` / `NtOpenKeyTransacted` are bound to this transaction. All modifications are **invisible to non-transacted readers** (including EDR user-mode registry monitors) until `NtCommitRegistryTransaction` atomically materializes them. `NtRollbackRegistryTransaction` discards all changes without trace.
+Uses `NtCreateRegistryTransaction` to create a lightweight RegistryTransaction kernel object (distinct from KTM TmTransaction). Keys opened or created via `NtCreateKeyTransacted` / `NtOpenKeyTransacted` are bound to this transaction. Non-transacted readers, including EDR user-mode registry monitors, cannot observe modifications until `NtCommitRegistryTransaction` atomically materializes them. `NtRollbackRegistryTransaction` discards all changes without trace.
 
-The explicit transacted API path is used (`NtCreateKeyTransacted` / `NtOpenKeyTransacted` with `TransactionHandle` parameter), not the TEB binding path (`RtlSetCurrentTransaction` + `NtCreateKey`). The TEB binding does not provide isolation for RegistryTransaction objects -- changes via that path are immediately visible.
+The explicit transacted API path is used (`NtCreateKeyTransacted` / `NtOpenKeyTransacted` with `TransactionHandle` parameter), not the TEB binding path (`RtlSetCurrentTransaction` + `NtCreateKey`). The TEB binding does not provide isolation for RegistryTransaction objects. Changes via that path are immediately visible.
 
 ## Modes
 
@@ -49,7 +49,7 @@ make test     # standalone .exe for debugging
 
 ## OPSEC
 
-All NT APIs resolved via PEB walk + DJB2 hash (zero string residue). All syscalls dispatched via Hell's Hall SSN resolution + indirect syscall gadget. Return-address spoofing on all calls.
+NT APIs are resolved via PEB walk and DJB2 hash, with zero string residue. Syscalls go through Hell's Hall SSN resolution and an indirect syscall gadget. Return-address spoofing covers every call.
 
 ### ETW-TI Events
 
@@ -67,10 +67,10 @@ All NT APIs resolved via PEB walk + DJB2 hash (zero string residue). All syscall
 
 ### Detection Considerations
 
-- CmRegisterCallback fires for each transacted operation, but changes are invisible to non-transacted observers until commit
+- CmRegisterCallback fires for each transacted operation, but non-transacted observers cannot read the pending changes until commit
 - EDR products must correlate pre-commit callbacks with the commit event to detect the full operation chain
 - Products that only monitor non-transacted registry views miss the materialization window
-- Rollback mode (4) leaves zero registry artifacts -- the transaction is discarded before any changes persist
+- Rollback mode (4) leaves zero registry artifacts. The transaction is discarded before any changes persist.
 - USN journal: no registry-related entries (USN tracks filesystem only)
 
 ### Handle Access Masks
@@ -82,14 +82,6 @@ All NT APIs resolved via PEB walk + DJB2 hash (zero string residue). All syscall
 | Registry key (mode 1: delete value) | KEY_SET_VALUE (0x0002) | Minimum for NtDeleteValueKey |
 | Registry key (mode 2: delete key) | DELETE (0x00010000) | Minimum for NtDeleteKey |
 | Registry key (mode 3: query) | KEY_READ (0x00020019) | Read-only access |
-
-### Minifilter IRPs
-
-None. Registry operations do not generate filesystem IRPs.
-
-### User-Mode Hook Evasion
-
-All Nt* calls dispatched via indirect syscall (Hell's Hall + Tartarus Gate). Return-address spoofing via spoof.h trampoline.
 
 ### Sigma / Detection Logic
 
